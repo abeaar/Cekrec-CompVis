@@ -23,10 +23,16 @@ struct ContentView: View {
         }
     }
     
+    private var isCameraBlocked: Bool {
+        cameraManager.authorizationStatus == .denied || cameraManager.authorizationStatus == .restricted
+    }
+
     var body: some View {
         // Zstack I untuk layering semua UI (camera UI, viewfinder,vision etc)
         NavigationStack {
             ZStack {
+                Color.black.ignoresSafeArea()
+
                 if cameraManager.authorizationStatus == .authorized {
                     GeometryReader { geo in
                         let screenWidth = geo.size.width
@@ -65,6 +71,9 @@ struct ContentView: View {
                     .ignoresSafeArea()
                 }
                 
+                if isCameraBlocked {
+                    CameraDeniedView(isRestricted: cameraManager.authorizationStatus == .restricted)
+                } else {
                 // Camera controls overlay
                 VStack {
                     // top bar untuk flash dan ratio
@@ -149,6 +158,7 @@ struct ContentView: View {
                         .padding(.bottom, 30)
                     }
                 }.frame(maxWidth: .infinity)
+                }
             }
 //            .fullScreenCover(isPresented: $showGallery) {
 //                GalleryView()
