@@ -60,7 +60,7 @@ Questions about this policy: abraarjh@gmail.com.
 
 Need help with Cekrec? Email abraarjh@gmail.com. Please include your iPhone model and iOS version.
 
-- **The camera is black.** Open the Settings app, find Cekrec, and turn on Camera. Then close Cekrec and open it again.
+- **The camera does not show.** Open the Settings app, find Cekrec, and turn on Camera. Then close Cekrec and open it again.
 - **My photos do not show in the gallery.** Open the Settings app, find Cekrec, and check the Photos access. If you only
   allowed some photos, the gallery only shows those.
 - **How do I change the guide lines?** Tap the button to the right of the shutter. It switches between no guide, rule of

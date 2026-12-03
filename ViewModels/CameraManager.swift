@@ -53,8 +53,9 @@ class CameraManager : NSObject, AVCapturePhotoCaptureDelegate, AVCaptureVideoDat
                 }
             }
         case .denied, .restricted:
+            let status = AVCaptureDevice.authorizationStatus(for: .video)
             DispatchQueue.main.async {
-                self.authorizationStatus = .denied
+                self.authorizationStatus = status
             }
         @unknown default:
             DispatchQueue.main.async {
@@ -161,6 +162,8 @@ class CameraManager : NSObject, AVCapturePhotoCaptureDelegate, AVCaptureVideoDat
             [weak self] in
             // if session sudah berjalan maka tidak perlu setup lagi
             guard let self = self else {return}
+            // taking a photo without a working camera would crash the app
+            guard self.photoOutput.connection(with: .video)?.isActive == true else { return }
             let settings = AVCapturePhotoSettings()
             settings.flashMode = self.flashMode
             if self.photoOutput.isHighResolutionCaptureEnabled {
