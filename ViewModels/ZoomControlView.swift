@@ -3,7 +3,10 @@ import SwiftUI
 struct ZoomControlView: View {
     var cameraManager: CameraManager
     
-    private let zoomLevels: [CGFloat] = [0.5, 1.0, 2.0]
+    // 0.5× needs an ultra-wide camera, so it is hidden on iPhones without one.
+    private var zoomLevels: [CGFloat] {
+        cameraManager.minZoomFactor <= 0.5 ? [0.5, 1.0, 2.0] : [1.0, 2.0]
+    }
     private let itemWidth: CGFloat = 30
     private let spacing: CGFloat = 8
     

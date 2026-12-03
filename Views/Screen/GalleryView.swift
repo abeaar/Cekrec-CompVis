@@ -5,6 +5,8 @@ import UIKit
 struct GalleryView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel = GalleryViewModel()
+    @State private var isSharing = false
+    @State private var isShowingInfo = false
 
     var body: some View {
             ZStack {
@@ -42,17 +44,30 @@ struct GalleryView: View {
                 }
 
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button {} label: {
+                    Menu {
+                        Button("Copy Photo", systemImage: "doc.on.doc") {
+                            UIPasteboard.general.image = viewModel.currentImage
+                        }
+                        .disabled(viewModel.currentImage == nil)
+                        Button("Photo Access Settings", systemImage: "gear") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                                UIApplication.shared.open(url)
+                            }
+                        }
+                    } label: {
                         Image(systemName: "ellipsis")
                             .fontWeight(.semibold)
                     }
                     .tint(.white)
+                    .accessibilityLabel("More")
                 }
 
                 ToolbarItem(placement: .bottomBar) {
-                    Button {} label: {
+                    Button { isSharing = true } label: {
                         Image(systemName: "square.and.arrow.up")
                     }
+                    .disabled(viewModel.currentImage == nil)
+                    .accessibilityLabel("Share")
                 }
 
                 ToolbarItem(placement: .bottomBar) {
@@ -60,21 +75,21 @@ struct GalleryView: View {
                 }
 
                 ToolbarItem(placement: .bottomBar) {
-                    Button {} label: {
-                        Image(systemName: "heart")
+                    Button {
+                        Task { await viewModel.toggleFavorite() }
+                    } label: {
+                        Image(systemName: viewModel.currentAsset?.isFavorite == true ? "heart.fill" : "heart")
                     }
+                    .disabled(viewModel.currentAsset == nil)
+                    .accessibilityLabel(viewModel.currentAsset?.isFavorite == true ? "Remove Favorite" : "Favorite")
                 }
 
                 ToolbarItem(placement: .bottomBar) {
-                    Button {} label: {
+                    Button { isShowingInfo = true } label: {
                         Image(systemName: "info.circle")
                     }
-                }
-
-                ToolbarItem(placement: .bottomBar) {
-                    Button {} label: {
-                        Image(systemName: "line.3.horizontal")
-                    }
+                    .disabled(viewModel.currentAsset == nil)
+                    .accessibilityLabel("Info")
                 }
 
                 ToolbarItem(placement: .bottomBar) {
@@ -82,10 +97,32 @@ struct GalleryView: View {
                 }
 
                 ToolbarItem(placement: .bottomBar) {
-                    Button {} label: {
+                    Button {
+                        Task { await viewModel.deleteCurrent() }
+                    } label: {
                         Image(systemName: "trash")
                     }
+                    .disabled(viewModel.currentAsset == nil)
+                    .accessibilityLabel("Delete")
                 }
+            }
+            .sheet(isPresented: $isSharing) {
+                if let image = viewModel.currentImage {
+                    ShareSheet(image: image)
+                }
+            }
+            .sheet(isPresented: $isShowingInfo) {
+                if let asset = viewModel.currentAsset {
+                    PhotoInfoView(asset: asset)
+                }
+            }
+            .alert("Something went wrong", isPresented: Binding(
+                get: { viewModel.actionError != nil },
+                set: { if !$0 { viewModel.actionError = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(viewModel.actionError ?? "")
             }
             .task {
                 await viewModel.load()

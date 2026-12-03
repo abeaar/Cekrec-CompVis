@@ -19,11 +19,14 @@ your photo. This policy explains what the app uses, where your photos go, and th
 - **Camera:** to show the live view and take photos. The app also looks for a person in the live view. This happens on
   your iPhone, and the result is not saved. Cekrec does not identify who the person is.
 - **Photo library:** to save the photos you take and to show your photos in the gallery. If you only allow some photos,
-  Cekrec only shows those.
+  Cekrec only shows those. Cekrec marks a photo as a favorite or deletes it only when you tap those buttons, and iOS asks
+  you to confirm before a photo is deleted.
 
 ## 2. Where your photos go
 
 Photos you take are saved to the Photos app on your iPhone.
+
+If you tap Share or Copy, the photo goes only where you choose to send or paste it.
 
 If you use iCloud Photos, Apple handles the syncing. Cekrec may ask iOS to download one of your own photos from iCloud so
 it can show it in the gallery.
@@ -63,4 +66,7 @@ Need help with Cekrec? Email abraarjh@gmail.com. Please include your iPhone mode
 - **How do I change the guide lines?** Tap the button to the right of the shutter. It switches between no guide, rule of
   thirds, and symmetry.
 - **Where are my photos saved?** In the Photos app on your iPhone.
+- **How do I change the photo shape?** Tap the button at the top right of the camera. It switches between 16:9 and 4:3.
+- **Why is there no 0.5× button?** It only shows on iPhones with an ultra-wide camera.
+- **I deleted a photo by mistake.** Open the Photos app and look in Recently Deleted. Photos stay there for 30 days.
 - **Which iPhones work?** Cekrec needs an iPhone with iOS 26.4 or later.

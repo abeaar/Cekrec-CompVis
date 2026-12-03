@@ -7,7 +7,7 @@ struct PhotoView: View {
     var body: some View {
         TabView(selection: $viewModel.currentIndex) {
             ForEach(0..<viewModel.loadedCount, id: \.self) { index in
-                GalleryPageView(image: viewModel.fullImages[viewModel.assets[index].localIdentifier])
+                GalleryPageView(image: viewModel.image(at: index))
                     .tag(index)
             }
         }
