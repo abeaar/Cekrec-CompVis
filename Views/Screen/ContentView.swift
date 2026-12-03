@@ -42,10 +42,8 @@ struct ContentView: View {
                                             let newZoom = currentZoomFactor * state
                                             cameraManager.zoom(factor: newZoom)
                                         }
-                                        .onEnded { value in
-                                            // This runs the millisecond you lift your fingers
-                                            // Save the final zoom level to memory!
-                                            currentZoomFactor = currentZoomFactor * value.magnification
+                                        .onEnded { _ in
+                                            currentZoomFactor = cameraManager.zoomFactor
                                         }
                                 )
                             if !visionManager.detectedSubjects.isEmpty {
@@ -85,8 +83,9 @@ struct ContentView: View {
                         Spacer()
                         
                         Button {
+                            cameraManager.aspect = cameraManager.aspect.next
                         } label: {
-                            Text("16:9")
+                            Text(cameraManager.aspect.rawValue)
                                 .font(.caption)
                                 .foregroundStyle(.white)
                                 .frame(width: 40, height: 40)
@@ -157,6 +156,10 @@ struct ContentView: View {
             .onAppear {
                 cameraManager.visionManager = visionManager
                 cameraManager.checkAuthorization()
+            }
+            .onChange(of: cameraManager.zoomFactor) { _, newZoom in
+                // a tap on a zoom button changes where the next pinch starts
+                if pinchZoomFactor == 1.0 { currentZoomFactor = newZoom }
             }
             .animation(.easeInOut(duration: 0.12), value: cameraManager.showCaptureFlash)
         }

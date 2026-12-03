@@ -13,8 +13,12 @@ class CameraManager : NSObject, AVCapturePhotoCaptureDelegate, AVCaptureVideoDat
     var capturedPhotos: [IdentifiableImage] = []
     var lastCapturedImage: UIImage?
     var showCaptureFlash: Bool = false
-    private let minZoomFactor: CGFloat = 1.0
+    var aspect: PhotoAspect = .wide
+    /// The smallest zoom shown to the user: 0.5 with an ultra-wide camera, 1 without.
+    private(set) var minZoomFactor: CGFloat = 1.0
     private let maxZoomFactor: CGFloat = 5.0
+    /// Turns the camera's own zoom number into the one shown to the user (on a camera with ultra-wide, 2 is shown as 1×).
+    private var zoomMultiplier: CGFloat = 1.0
     
     weak var visionManager: VisionManager?
     // main capture session handle
@@ -79,7 +83,10 @@ class CameraManager : NSObject, AVCapturePhotoCaptureDelegate, AVCaptureVideoDat
             self.session.sessionPreset = .photo
             
             // ambil device camera belakang sebagai input
-            guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
+            // pilih kamera yang punya ultra-wide kalau ada, supaya 0.5× bisa dipakai
+            guard let camera = AVCaptureDevice.default(.builtInTripleCamera, for: .video, position: .back)
+                    ?? AVCaptureDevice.default(.builtInDualWideCamera, for: .video, position: .back)
+                    ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
 
             let input = try? AVCaptureDeviceInput(device: camera) else {
                 print("failed to access camera")
@@ -122,6 +129,7 @@ class CameraManager : NSObject, AVCapturePhotoCaptureDelegate, AVCaptureVideoDat
             
             self.session.commitConfiguration()
             self.isSessionConfigured = true
+            self.startAtOneTimesZoom(camera)
             self.session.startRunning()
             
             // update UI state 
@@ -132,6 +140,21 @@ class CameraManager : NSObject, AVCapturePhotoCaptureDelegate, AVCaptureVideoDat
     }
     
     
+    /// A camera with ultra-wide starts at its widest view (0.5×), so move it to 1× first.
+    private func startAtOneTimesZoom(_ camera: AVCaptureDevice) {
+        let multiplier = camera.displayVideoZoomFactorMultiplier
+        zoomMultiplier = multiplier
+        let minimum = camera.minAvailableVideoZoomFactor * multiplier
+        if (try? camera.lockForConfiguration()) != nil {
+            camera.videoZoomFactor = max(camera.minAvailableVideoZoomFactor, 1 / multiplier)
+            camera.unlockForConfiguration()
+        }
+        DispatchQueue.main.async {
+            self.minZoomFactor = minimum
+            self.zoomFactor = 1.0
+        }
+    }
+
     func capturePhoto() {
         // maksa setup code untuk berjalan di background thread berbeda (sessionQueue) biar gak ganggu UI
         sessionQueue.async {
@@ -154,10 +177,11 @@ class CameraManager : NSObject, AVCapturePhotoCaptureDelegate, AVCaptureVideoDat
         }
         //extract image data
         guard let imageData = photo.fileDataRepresentation(),
-              let uiImage = UIImage(data: imageData) else {
+              let fullImage = UIImage(data: imageData) else {
             print ("failed to convert photo to image")
             return
         }
+        let uiImage = cropped(fullImage)
         // persist to the system Photos library so the gallery can read it back
         UIImageWriteToSavedPhotosAlbum(uiImage, nil, nil, nil)
         //update UI on main thread
@@ -177,6 +201,14 @@ class CameraManager : NSObject, AVCapturePhotoCaptureDelegate, AVCaptureVideoDat
             }
         }
     }
+    /// Trims the photo to the chosen shape.
+    private func cropped(_ image: UIImage) -> UIImage {
+        guard let source = image.cgImage else { return image }
+        let rect = aspect.cropRect(width: CGFloat(source.width), height: CGFloat(source.height))
+        guard let result = source.cropping(to: rect) else { return image }
+        return UIImage(cgImage: result, scale: image.scale, orientation: image.imageOrientation)
+    }
+
     func captureOutput(
         _ output: AVCaptureOutput,
         didOutput sampleBuffer: CMSampleBuffer,
@@ -217,11 +249,14 @@ class CameraManager : NSObject, AVCapturePhotoCaptureDelegate, AVCaptureVideoDat
                 try device.lockForConfiguration()
                 let clamped = max(
                     self.minZoomFactor,
-                    min(factor, min(self.maxZoomFactor, device.activeFormat.videoMaxZoomFactor))
+                    min(factor, min(self.maxZoomFactor, device.maxAvailableVideoZoomFactor * self.zoomMultiplier))
                 )
                 CATransaction.begin()
                 CATransaction.setAnimationDuration(0.25)
-                device.ramp(toVideoZoomFactor: clamped, withRate: 5.0)
+                device.ramp(
+                    toVideoZoomFactor: max(device.minAvailableVideoZoomFactor, clamped / self.zoomMultiplier),
+                    withRate: 5.0
+                )
                 CATransaction.commit()
                 
                 DispatchQueue.main.async {
