@@ -13,6 +13,7 @@ class GalleryViewModel {
     var permissionMessage: String?
     var fullImages: [String: UIImage] = [:] //dictionaries cache to avoide reloading
     var currentIndex: Int = 0
+    var actionError: String?
 
     private let pageSize: Int = 15
     private let prefetchThreshold: Int = 2
@@ -113,6 +114,62 @@ class GalleryViewModel {
         return assets[currentIndex]
     }
     
+    var currentImage: UIImage? { image(at: currentIndex) }
+
+    func image(at index: Int) -> UIImage? {
+        guard assets.indices.contains(index) else { return nil }
+        return fullImages[assets[index].localIdentifier]
+    }
+
+    func toggleFavorite() async {
+        guard let asset = currentAsset else { return }
+        do {
+            try await Self.setFavorite(!asset.isFavorite, for: asset)
+            let id = asset.localIdentifier
+            if let updated = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject,
+               let index = assets.firstIndex(where: { $0.localIdentifier == id }) {
+                assets[index] = updated
+            }
+        } catch {
+            actionError = "The favorite could not be changed."
+        }
+    }
+
+    /// iOS asks the user to confirm before the photo is deleted.
+    func deleteCurrent() async {
+        guard let asset = currentAsset else { return }
+        do {
+            try await Self.delete(asset)
+        } catch let error as PHPhotosError where error.code == .userCancelled {
+            return
+        } catch {
+            actionError = "The photo could not be deleted."
+            return
+        }
+        let id = asset.localIdentifier
+        guard let index = assets.firstIndex(where: { $0.localIdentifier == id }) else { return }
+        loadedCount = min(loadedCount, assets.count - 1)
+        assets.remove(at: index)
+        fullImages[id] = nil
+        currentIndex = max(0, min(currentIndex, assets.count - 1))
+        prefetchNextPageIfNeeded(currentIndex: currentIndex)
+        prefetchNeighbors(of: currentIndex)
+        await loadImage(at: currentIndex)
+    }
+
+    // Photos runs these blocks on its own queue, so they stay off the main actor.
+    nonisolated private static func setFavorite(_ value: Bool, for asset: PHAsset) async throws {
+        try await PHPhotoLibrary.shared().performChanges {
+            PHAssetChangeRequest(for: asset).isFavorite = value
+        }
+    }
+
+    nonisolated private static func delete(_ asset: PHAsset) async throws {
+        try await PHPhotoLibrary.shared().performChanges {
+            PHAssetChangeRequest.deleteAssets([asset] as NSArray)
+        }
+    }
+
     var isDenied: Bool { state == .denied }
     var isLimited: Bool {
         PHPhotoLibrary.authorizationStatus(for: .readWrite) == .limited
