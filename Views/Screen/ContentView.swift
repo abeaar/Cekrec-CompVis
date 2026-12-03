@@ -31,7 +31,6 @@ struct ContentView: View {
                     GeometryReader { geo in
                         let screenWidth = geo.size.width
                         let previewHeight = screenWidth * (16.0 / 9.0)
-                        //Zstack II untuk viewfinder dan overlay ke view lain cth, camera preview dan bounding box, vission manager
                         ZStack {
                             // karena pake UIViewRepresentable secara otomatis nge call func makeUIView, makeCoordinator.
                             CameraPreview(session: cameraManager.session, cameraManager: cameraManager)
@@ -78,9 +77,10 @@ struct ContentView: View {
                             Image(systemName: flashIcon)
                                 .font(.caption)
                                 .foregroundStyle(.white)
-                                .frame(width: 40, height: 40)
-                                .glassEffect(.regular.interactive(), in: .circle)
+                                .frame(width: 44, height: 44)
+                              
                         }
+                        .glassEffect(.regular.interactive(), in: .circle)
                         
                         Spacer()
                         
